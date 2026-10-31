@@ -1326,6 +1326,8 @@ int gen7_perfcounter_update(struct adreno_device *adreno_dev,
 	unsigned long irq_flags;
 	int ret = 0;
 	u32 pending_triplets = 2;
+	u64 reglist_size_dwords = adreno_dev->pwrup_reglist->size / sizeof(u32);
+	u64 lock_size_dwords = sizeof(*lock) / sizeof(u32);
 
 	if (!ADRENO_ACQUIRE_CP_SEMAPHORE(adreno_dev, irq_flags))
 		return -EBUSY;
@@ -1354,8 +1356,9 @@ int gen7_perfcounter_update(struct adreno_device *adreno_dev,
 	}
 
 	/* Ensure there is enough space in the reglist buffer for new triplets */
-	if ((offset + (pending_triplets * 3)) >=
-		(adreno_dev->pwrup_reglist->size / sizeof(u32))) {
+	if ((offset + (pending_triplets * 3) + lock_size_dwords) >=
+		reglist_size_dwords) {
+		kgsl_hwunlock(lock);
 		return -ENOSPC;
 	}
 
